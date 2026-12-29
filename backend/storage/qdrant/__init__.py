@@ -1,2 +1,0 @@
-"""Qdrant search-index adapter."""
-

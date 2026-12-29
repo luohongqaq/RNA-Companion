@@ -10,6 +10,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 contextBridge.exposeInMainWorld('electron', {
   window: {
     close: () => ipcRenderer.send('window:close'),
+    setEdited: (edited: boolean) => ipcRenderer.send('window:edited', edited),
     minimize: () => ipcRenderer.send('window:minimize'),
     /** 切换最大化/还原 */
     toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
@@ -18,6 +19,14 @@ contextBridge.exposeInMainWorld('electron', {
     /** 监听最大化状态变化（主进程推送） */
     onMaximizeChange: (callback: (isMaximized: boolean) => void) =>
       ipcRenderer.on('window:maximize-changed', (_event, val: boolean) => callback(val)),
+    /** 监听退出前未保存确认请求；返回取消监听函数 */
+    onConfirmQuit: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('app:confirm-quit', listener)
+      return () => ipcRenderer.removeListener('app:confirm-quit', listener)
+    },
+    /** 确认放弃未保存修改并退出应用 */
+    forceQuit: (): Promise<void> => ipcRenderer.invoke('app:force-quit'),
   },
   backend: {
     /** 主进程健康检查是否已通过 */
@@ -28,6 +37,28 @@ contextBridge.exposeInMainWorld('electron', {
       const listener = () => callback()
       ipcRenderer.on('backend:ready', listener)
       return () => ipcRenderer.removeListener('backend:ready', listener)
+    },
+  },
+  console: {
+    /** 打开或聚焦独立管理台窗口 */
+    open: (section?: string, characterId?: string): Promise<void> =>
+      ipcRenderer.invoke('console:open', section, characterId),
+    /** 聚焦聊天主窗口 */
+    focusChat: (): Promise<void> => ipcRenderer.invoke('chat:focus'),
+    /** 监听主进程发来的未保存关闭确认请求；返回取消监听函数 */
+    onConfirmClose: (callback: () => void) => {
+      const listener = () => callback()
+      ipcRenderer.on('console:confirm-close', listener)
+      return () => ipcRenderer.removeListener('console:confirm-close', listener)
+    },
+    /** 确认放弃未保存修改后强制关闭窗口 */
+    forceClose: (): Promise<void> => ipcRenderer.invoke('console:force-close'),
+    /** 监听主进程发来的跳转指令；返回取消监听函数 */
+    onNavigate: (callback: (section: string, characterId?: string) => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, section: string, characterId?: string) =>
+        callback(section, characterId)
+      ipcRenderer.on('console:navigate', listener)
+      return () => ipcRenderer.removeListener('console:navigate', listener)
     },
   },
   chat: {
@@ -47,5 +78,15 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.invoke('update:check'),
     /** 用系统默认浏览器打开发布页 */
     openRelease: (url: string) => ipcRenderer.invoke('update:open-release', url),
+  },
+  localTts: {
+    get: (): Promise<{ config: { enabled: boolean; cwd: string; command: string }; status: { running: boolean; pid: number | null; lastError: string } }> =>
+      ipcRenderer.invoke('local-tts:get'),
+    save: (config: { enabled: boolean; cwd: string; command: string }): Promise<{ config: { enabled: boolean; cwd: string; command: string }; status: { running: boolean; pid: number | null; lastError: string } }> =>
+      ipcRenderer.invoke('local-tts:save', config),
+    start: (): Promise<{ running: boolean; pid: number | null; lastError: string }> =>
+      ipcRenderer.invoke('local-tts:start'),
+    stop: (): Promise<{ running: boolean; pid: number | null; lastError: string }> =>
+      ipcRenderer.invoke('local-tts:stop'),
   },
 })

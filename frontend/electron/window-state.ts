@@ -7,7 +7,7 @@
  * 持久化内容：
  * - chatWindow: { x, y, width, height }
  */
-import { app } from 'electron'
+import { app, screen } from 'electron'
 import path from 'node:path'
 import fs from 'node:fs'
 
@@ -22,11 +22,23 @@ export interface WindowState {
 /** 所有窗口的状态集合 */
 export interface AllWindowState {
   chat: WindowState
+  console: WindowState
 }
 
-/** 默认窗口状态 */
-const DEFAULT_STATE: AllWindowState = {
-  chat: { x: 247, y: 133, width: 1000, height: 664 },
+/** 首次启动按工作区居中。给任务栏和窗口边缘留出空间，聊天场景保持 16:9。 */
+function defaultWindows(): AllWindowState {
+  const area = screen.getPrimaryDisplay().workArea
+  function centered(width: number, height: number): WindowState {
+    const scale = Math.min(1, area.width * 0.94 / width, area.height * 0.94 / height)
+    width = Math.round(width * scale)
+    height = Math.round(height * scale)
+    return {
+      x: area.x + Math.floor((area.width - width) / 2),
+      y: area.y + Math.floor((area.height - height) / 2),
+      width, height,
+    }
+  }
+  return { chat: centered(1280, 720), console: centered(1180, 780) }
 }
 
 /** 状态文件路径 */
@@ -48,10 +60,13 @@ const SAVE_DEBOUNCE_MS = 500
  * 读取失败时返回默认值
  */
 export function loadWindowState(): AllWindowState {
+  // 另一窗口可能在防抖写盘前打开，优先读内存中的最新尺寸。
+  if (cachedState) return cachedState
+  const defaults = defaultWindows()
   try {
     const filePath = getStatePath()
     if (!fs.existsSync(filePath)) {
-      return { ...DEFAULT_STATE }
+      return defaults
     }
 
     const raw = fs.readFileSync(filePath, 'utf-8')
@@ -59,14 +74,15 @@ export function loadWindowState(): AllWindowState {
 
     // 合并默认值，确保字段完整
     const state: AllWindowState = {
-      chat: { ...DEFAULT_STATE.chat, ...parsed.chat },
+      chat: { ...defaults.chat, ...parsed.chat },
+      console: { ...defaults.console, ...parsed.console },
     }
 
     cachedState = state
     return state
   } catch (err) {
     console.error('[window-state] 加载失败:', err)
-    return { ...DEFAULT_STATE }
+    return defaults
   }
 }
 

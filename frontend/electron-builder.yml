@@ -14,7 +14,7 @@ asar: false
 electronDist: node_modules/electron/dist
 # 图标随包分发：main.ts 的 getAppIcon() 与托盘在打包模式下读 resources/icon/icon.png
 extraResources:
-  - from: build
+  - from: assets/icon
     to: icon
     filter:
       - icon.png
@@ -24,4 +24,5 @@ win:
     - target: dir
       arch:
         - x64
-  icon: build/icon.ico
+  # 打包前由本地 Electron 从同一张小精灵原图生成。
+  icon: release-build/companion.ico

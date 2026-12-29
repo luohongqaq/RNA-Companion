@@ -1,3 +1,4 @@
+import { backendOrigin } from './electron/backend-address'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import electron from 'vite-plugin-electron/simple'
@@ -7,12 +8,17 @@ export default defineConfig(({ mode }) => {
   const isElectron = mode === 'electron'
 
   return {
+    define: { 'import.meta.env.VITE_BACKEND_ORIGIN': JSON.stringify(backendOrigin) },
     // 字体/图标等静态资源经 publicDir 映射到站点根
     // 开发：/fonts/xxx.woff2、/icon/icon.png
     // 生产：复制到 dist 根，由 Electron 的 app://rna 协议经 BASE_URL('./') 加载
     publicDir: fileURLToPath(new URL('./assets', import.meta.url)),
     plugins: [
       vue(),
+      {
+        name: 'backend-csp',
+        transformIndexHtml: (html: string) => html.replace(/__BACKEND_ORIGIN__/g, backendOrigin),
+      },
       isElectron &&
         electron({
           main: {
@@ -45,8 +51,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        '/api': 'http://127.0.0.1:8765',
-        '/health': 'http://127.0.0.1:8765',
+        '/api': backendOrigin,
+        '/health': backendOrigin,
       },
     },
   }

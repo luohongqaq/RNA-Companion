@@ -1,14 +1,16 @@
 # 自动发版：推送 v* 标签时构建便携版 zip 并挂到 GitHub Release。
-# 手动触发：git tag v0.1.0 && git push origin v0.1.0
 name: Release
 
 on:
   push:
+    branches: [main, release]
     tags:
       - "v*"
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-portable:
@@ -16,6 +18,19 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 后端测试
+        working-directory: backend_v2
+        run: |
+          python -m pip install -r requirements-dev.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -X utf8 -m pytest -q
 
       - name: 安装 Node 22
         uses: actions/setup-node@v4
@@ -47,6 +62,10 @@ jobs:
           }
           "Electron 运行时就绪"
 
+      - name: 前端测试
+        working-directory: frontend
+        run: node --test tests/*.test.mjs
+
       - name: 构建便携版 exe
         working-directory: frontend
         run: npm run electron:dist
@@ -54,16 +73,34 @@ jobs:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
 
-      - name: 安装 Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: 组装发行 zip
-        run: python scripts/assemble_release.py --version $env:GITHUB_REF_NAME
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            python scripts/assemble_release.py --version $env:GITHUB_REF_NAME
+          } else {
+            python scripts/assemble_release.py
+          }
         env:
           PYTHONIOENCODING: utf-8
 
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: portable
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: build-portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable
+          path: dist
       - name: 上传到 Release
         uses: softprops/action-gh-release@v2
         with:

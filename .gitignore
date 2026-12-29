@@ -20,6 +20,8 @@ backend/docs/
 # 内部记忆自检工具：依赖外部 seed.py，且含个人演示数据
 backend/api/cli/seed_memories.py
 .env
+# 本地配置备份：换模型/换端点前留的底，不入库
+.env.backup-*
 
 design-preview/
 

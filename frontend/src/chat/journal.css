@@ -55,8 +55,7 @@
 .journal-tools,
 .memory-toolbar,
 .memory-pagination,
-.history-actions,
-.history-rename {
+.history-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -239,8 +238,7 @@
   background: none;
 }
 
-.journal-heading h2,
-.companion .journal-page .memory-title-input {
+.journal-heading h2 {
   font: 650 clamp(24px, 3.7cqw, 38px)/1.32 var(--serif);
 }
 
@@ -249,20 +247,6 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
   user-select: text;
-}
-
-.companion .journal-page .memory-title-input {
-  display: block;
-  width: 100%;
-  margin-top: 5px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.companion .journal-page :is(.memory-title-input, .memory-copy textarea):focus-visible {
-  outline: none;
-  caret-color: var(--ink);
 }
 
 .journal-art {
@@ -358,35 +342,8 @@
   user-select: text;
 }
 
-.memory-copy section :is(p, textarea):empty {
+.memory-copy section p {
   min-height: var(--writing-line);
-}
-
-.memory-copy section p:not(.journal-note),
-.companion .memory-copy textarea {
-  min-height: var(--writing-line);
-}
-
-.memory-entry + .memory-entry {
-  margin-top: 0;
-}
-
-.memory-time {
-  display: block;
-  line-height: var(--writing-line);
-}
-
-.companion .memory-copy textarea {
-  display: block;
-  width: 100%;
-  padding: 0;
-  resize: none;
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
-  font: inherit;
-  field-sizing: content;
-  overflow-wrap: anywhere;
 }
 
 .history-book {
@@ -410,6 +367,10 @@
 
 .history-heading h1:focus {
   outline: none;
+}
+
+.transcript-view {
+  overflow-anchor: none;
 }
 
 .history-book .journal-tools {
@@ -458,15 +419,6 @@
   margin-top: 6px;
   border-color: var(--edge);
   border-style: dashed;
-}
-
-.history-rename {
-  grid-column: 1 / -1;
-  padding: 6px 10px 9px;
-}
-
-.history-rename input {
-  flex: 1 1 100px;
 }
 
 .transcript-day {
@@ -534,28 +486,21 @@
   user-select: text;
 }
 
-.transcript-message .transcript-original {
-  margin-bottom: 4px;
-  color: var(--muted);
-  font-size: .9em;
-}
+.memory-return,.memory-index-state {display:none}
 
 @container (max-width: 560px) {
   .memory-book {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    display:block;
   }
-
-  .memory-index {
-    max-height: min(215px, 35dvh);
-    padding: 12px 14px;
-    border-right: 0;
-    border-bottom: 1px solid var(--edge);
-  }
-
-  .memory-index h1 {
-    margin-bottom: 6px;
-  }
+  .memory-book .memory-index, .memory-book .memory-document { height:100% }
+  .memory-book.reading .memory-index, .memory-book:not(.reading) .memory-document { display:none }
+  .memory-book .memory-index { padding:16px; border:none }
+  .memory-index h1 { margin-bottom:10px }
+  .memory-index-state,.memory-return { display:block }
+  .memory-index-state { padding:1rem 0; overflow-wrap:anywhere }
+  .memory-toolbar {justify-content:space-between; padding:6px 10px}
+  .journal-heading {padding:12px var(--inset)}
+  .memory-document .journal-art {height:74px}
 
   .history-entry {
     grid-template-columns: minmax(0, 1fr);

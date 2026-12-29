@@ -1,6 +1,6 @@
 {
   "name": "rna-companion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "RNA Companion - Electron + Vue 3 + Python 三层后端架构",
   "author": "落红",
   "license": "MIT",
@@ -10,9 +10,9 @@
     "electron:dev": "chcp 65001 >nul && vite --mode electron",
     "build": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json && vite build",
     "electron:build": "vue-tsc --noEmit -p tsconfig.json && vue-tsc --noEmit -p tsconfig.node.json && vite build --mode electron",
-    "electron:dist": "npm run electron:build && electron-builder --win --config electron-builder.yml",
+    "electron:dist": "npm run electron:build && electron scripts/build-icon.cjs && electron-builder --win --config electron-builder.yml",
     "preview": "vite preview",
-    "backend:dev": "chcp 65001 >nul && ../backend/.venv/Scripts/python.exe ../backend/server.py"
+    "backend:dev": "chcp 65001 >nul && ../backend_v2/.venv/Scripts/python.exe ../backend_v2/server.py"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

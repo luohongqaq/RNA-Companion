@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+/.venv/
+/var/
+# 角色包是运行时数据，不入库（默认落在 resources/characters）
+/resources/*
+!/resources/deepseek_v4_tokenizer/
+!/resources/characters/
+/resources/characters/*
+!/resources/characters/char_ae0eda80/
+/memory_record/
+/.pytest_cache/
+.env
+scripts/gemma-local.env
+# 写 .env 时的临时文件可能残留，里面有明文密钥
+/.settings-*

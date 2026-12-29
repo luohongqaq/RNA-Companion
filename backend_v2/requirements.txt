@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+# backend_v2 独立虚拟环境的依赖。
+# 下限取自实际验证过的版本；只在确认新版可用时才放宽上限。
+
+# 应用与存储
+fastapi>=0.139,<1
+python-multipart>=0.0.20
+uvicorn[standard]>=0.30,<1
+SQLAlchemy[asyncio]>=2.0,<2.1
+aiosqlite>=0.20,<1
+pydantic>=2.12
+portalocker>=3.2,<4
+# 1.21 已验证可读取现有本地集合的元数据，1.18 会拒绝其中的新增字段。
+qdrant-client>=1.21,<2
+
+# 运行配置与模型设置（读写 .env）
+python-dotenv>=1.0
+pydantic-settings>=2.6
+
+# 事件推送（SSE）
+sse-starlette>=2.1,<4
+emoji>=2,<3
+
+# HTTP 客户端与模型调用（回复、记忆、向量/重排共用）
+httpx>=0.27
+openai>=1.40,<3
+
+# 本地分词器：算 token 用，不下载模型。
+# 默认随包词表已验证直接加载，无需 transformers；开发测试或兼容自定义旧词表请安装 requirements-dev.txt。
+tokenizers>=0.22.2,<0.23
+Jinja2>=3.1.6,<4

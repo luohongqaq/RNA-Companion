@@ -86,11 +86,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 44px;
-  padding: 0 8px 0 14px;
-  background: rgba(249, 251, 255, 0.96);
-  border-bottom: 1px solid rgba(111, 126, 176, 0.13);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+  height: 38px;
+  padding: 0 6px 0 14px;
+  background: #fafbfe;
+  border-bottom: 1px solid rgba(72, 95, 150, 0.1);
+  box-shadow: none;
   flex-shrink: 0;
   user-select: none;
   position: relative;
@@ -109,27 +109,27 @@ onMounted(() => {
 }
 
 .ctrl-btn {
-  width: 42px;
-  height: 32px;
+  width: 38px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
   border: none;
-  border-radius: var(--radius-sm);
-  color: var(--color-text-secondary, #64748B);
+  border-radius: 6px;
+  color: #5c6882;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
 .ctrl-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
 }
 
 .ctrl-btn:hover {
-  background: var(--color-bg-hover, rgba(37, 99, 235, 0.06));
-  color: var(--color-text-primary, #1E293B);
+  background: rgba(72, 95, 150, 0.09);
+  color: #26304a;
 }
 
 .ctrl-btn:active {

@@ -78,66 +78,15 @@ const idle = () => new Promise<void>(resolve => {
 })
 
 /** 预计算立绘指标 — 切换角色/表情时直接命中缓存，消除卡顿与位置闪跳。 */
-export async function prefetchSpriteMetrics(urls: Iterable<string>, onProgress?: () => void, waitIdle = true): Promise<void> {
+export async function prefetchSpriteMetrics(urls: Iterable<string>): Promise<void> {
   const queue = [...new Set(urls)].filter(url => !metricsCache.has(url))
   let next = 0
   const worker = async () => {
     while (next < queue.length) {
       const url = queue[next++]
-      if (waitIdle) await idle()
+      await idle()
       try { await analyzeSpriteBox(url) } catch { /* 资源不可用时跳过 */ }
-      onProgress?.()
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, queue.length) }, () => worker()))
-}
-
-const signatureCache = new Map<string, number[]>()
-
-/** 可见框归一后的灰度签名 — 用于折叠"同一套服装、不同动作"导出的重复立绘。 */
-export async function spriteSignature(url: string): Promise<number[]> {
-  const cached = signatureCache.get(url)
-  if (cached) return cached
-  const image = new Image()
-  image.crossOrigin = 'anonymous'
-  image.src = url
-  await image.decode()
-  const scan = document.createElement('canvas')
-  scan.width = 96
-  scan.height = Math.max(24, Math.round(96 * image.naturalHeight / image.naturalWidth))
-  const scanContext = scan.getContext('2d', { willReadFrequently: true })
-  if (!scanContext) throw new Error('无法分析立绘')
-  scanContext.drawImage(image, 0, 0, scan.width, scan.height)
-  const pixels = scanContext.getImageData(0, 0, scan.width, scan.height).data
-  let left = 1, right = 0, top = 1, bottom = 0
-  for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index + 3] <= 16) continue
-    const pixel = index / 4
-    const x = (pixel % scan.width) / scan.width
-    const y = Math.floor(pixel / scan.width) / scan.height
-    if (x < left) left = x
-    if (x > right) right = x
-    if (y < top) top = y
-    if (y > bottom) bottom = y
-  }
-  if (right <= left || bottom <= top) throw new Error('立绘无可见像素')
-  const width = 24, height = 40
-  const crop = document.createElement('canvas')
-  crop.width = width
-  crop.height = height
-  const cropContext = crop.getContext('2d', { willReadFrequently: true })
-  if (!cropContext) throw new Error('无法分析立绘')
-  cropContext.drawImage(
-    image,
-    left * image.naturalWidth, top * image.naturalHeight,
-    (right - left) * image.naturalWidth, (bottom - top) * image.naturalHeight,
-    0, 0, width, height,
-  )
-  const data = cropContext.getImageData(0, 0, width, height).data
-  const signature: number[] = []
-  for (let index = 0; index < data.length; index += 4) {
-    signature.push(data[index] * .3 + data[index + 1] * .59 + data[index + 2] * .11)
-  }
-  signatureCache.set(url, signature)
-  return signature
 }

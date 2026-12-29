@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+# backend_v2 开发、测试及可选兼容依赖。
+# 发行包与「安装依赖.bat」只安装 requirements.txt。
+-r requirements.txt
+
+# 兼容旧词表和未经直接加载验证的自定义分词器配置（默认随包词表不需要）。
+transformers>=4.45,<5
+
+# 测试
+pytest>=8
+pytest-asyncio>=0.23
+# Windows 默认没有系统 IANA 时区库，时间测试需要加载 Asia/Shanghai。
+tzdata; sys_platform == "win32"

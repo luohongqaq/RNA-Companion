@@ -8,10 +8,13 @@
  * 4. 系统托盘：图标 + 菜单（显示/隐藏、退出），双击切换显隐
  * 5. 退出时优雅终止 Python 进程并销毁托盘
  */
-import { app, BrowserWindow, ipcMain, nativeImage, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, net, protocol, session, shell } from 'electron'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { backendOrigin } from './backend-address'
 import { PythonBridge, getBackendDirectory } from './python-bridge'
+import { LocalTtsManager, type LocalTtsConfig } from './local-tts'
 import { createTray, destroyTray } from './tray'
 import {
   loadWindowState,
@@ -24,8 +27,8 @@ const APP_SCHEME = 'app'
 const APP_HOST = 'rna'
 const DIST_DIR = path.join(__dirname, '..', 'dist')
 
-/** 发布仓库地址（owner/repo）：公开仓库创建后替换此占位符，更新检查与发布页链接都依赖它。 */
-const UPDATE_REPO_SLUG = 'your-name/rna-companion'
+/** 发布仓库地址（owner/repo）：用于检查 GitHub Releases 最新版本与打开发布页。 */
+const UPDATE_REPO_SLUG = 'luohongqaq/RNA-Companion'
 
 interface UpdateInfo {
   current: string
@@ -92,10 +95,83 @@ function registerAppProtocol(): void {
 }
 
 const pythonBridge = new PythonBridge()
+const localTts = new LocalTtsManager()
+
+function openConsoleWindow(section?: string, characterId?: string): void {
+  const params = new URLSearchParams({ view: 'console' })
+  if (section) params.set('section', section)
+  if (characterId) params.set('characterId', characterId)
+  const query = params.toString()
+
+  if (consoleWindow && !consoleWindow.isDestroyed()) {
+    if (consoleWindow.isMinimized()) consoleWindow.restore()
+    consoleWindow.show()
+    consoleWindow.focus()
+    if (section || characterId) {
+      consoleWindow.webContents.send('console:navigate', section ?? 'settings', characterId)
+    }
+    return
+  }
+
+  const savedState = loadWindowState()
+  consoleWindow = createWindow(`/?${query}`, `index.html?${query}`, {
+    x: savedState.console.x,
+    y: savedState.console.y,
+    width: savedState.console.width,
+    height: savedState.console.height,
+    minWidth: 920,
+    minHeight: 620,
+    title: 'RNA Companion · 设置',
+    frame: false,
+    icon: getAppIcon(),
+    autoHideMenuBar: true,
+    backgroundColor: '#F6F9FC',
+  })
+  rememberWindowBounds(consoleWindow, 'console')
+  bindMaximizeEvents(consoleWindow)
+  consoleWindow.on('close', (event) => {
+    if (isQuitting || !hasConsoleUnsavedEdits || !consoleWindow || consoleWindow.isDestroyed()) return
+    event.preventDefault()
+    consoleWindow.webContents.send('console:confirm-close')
+  })
+  consoleWindow.on('closed', () => {
+    hasConsoleUnsavedEdits = false
+    consoleWindow = null
+  })
+}
+
+/**
+ * 在主进程层为发往本机后端的请求统一注入临时 Bearer Token。
+ *
+ * 这样 fetch、EventSource（SSE）和 <img> 等无法或不便自定义请求头的请求
+ * 都能自动通过鉴权，且令牌不会暴露到渲染进程 JS 上下文中。
+ */
+function registerBackendAuthHeader(): void {
+  const urls = [`${backendOrigin}/*`]
+  const devServerUrl = process.env.VITE_DEV_SERVER_URL
+  if (devServerUrl) {
+    // 开发模式下渲染进程请求 Vite 代理，再由代理转发到后端。
+    urls.push(`${new URL(devServerUrl).origin}/api/*`)
+  }
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls }, (details, callback) => {
+    const token = pythonBridge.apiToken
+    if (token && details.method !== 'OPTIONS') {
+      delete details.requestHeaders.authorization
+      details.requestHeaders.Authorization = `Bearer ${token}`
+    }
+    callback({ requestHeaders: details.requestHeaders })
+  })
+}
 
 /** 窗口引用 */
 let chatWindow: BrowserWindow | null = null
-let backendReady = false
+let consoleWindow: BrowserWindow | null = null
+let hasUnsavedEdits = false
+let hasConsoleUnsavedEdits = false
+ipcMain.on('window:edited', (event, edited: boolean) => {
+  if (event.sender === chatWindow?.webContents) hasUnsavedEdits = edited === true
+  if (event.sender === consoleWindow?.webContents) hasConsoleUnsavedEdits = edited === true
+})
 
 /** 应用图标路径 — 开发期从 assets/icon，生产期从 resourcesPath */
 function getIconPath(): string {
@@ -112,6 +188,15 @@ function getAppIcon(): Electron.NativeImage {
 // Windows 任务栏图标：设置 AppUserModelID
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.rna.companion')
+}
+
+/** 记住手动调整后的普通窗口，避免最大化时覆盖原先的宽高。 */
+function rememberWindowBounds(win: BrowserWindow, key: 'chat' | 'console'): void {
+  const saveBounds = () => {
+    if (!win.isDestroyed()) updateWindowState(key, win.getNormalBounds())
+  }
+  win.on('move', saveBounds)
+  win.on('resize', saveBounds)
 }
 
 /** 为窗口绑定最大化状态变化推送（渲染进程监听以更新按钮图标） */
@@ -164,6 +249,8 @@ app.whenReady().then(async () => {
 
   // 自定义协议处理器必须先于窗口加载注册
   registerAppProtocol()
+  // 为发往本机后端的请求注入启动时生成的临时访问令牌
+  registerBackendAuthHeader()
 
   // ===== 通用窗口控制 IPC =====
   ipcMain.on('window:close', (event) => {
@@ -187,8 +274,23 @@ app.whenReady().then(async () => {
     const win = BrowserWindow.fromWebContents(event.sender)
     return win ? win.isMaximized() : false
   })
-  ipcMain.handle('backend:is-ready', () => backendReady)
+  ipcMain.handle('backend:is-ready', () => pythonBridge.ready)
   ipcMain.handle('backend:open-directory', () => shell.openPath(getBackendDirectory()))
+  ipcMain.handle('console:open', (_event, section?: unknown, characterId?: unknown) => {
+    const safeSection = typeof section === 'string' ? section : undefined
+    const safeCharacterId = typeof characterId === 'string' ? characterId : undefined
+    openConsoleWindow(safeSection, safeCharacterId)
+  })
+  ipcMain.handle('console:force-close', () => {
+    hasConsoleUnsavedEdits = false
+    if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.destroy()
+  })
+  ipcMain.handle('chat:focus', () => {
+    if (!chatWindow || chatWindow.isDestroyed()) return
+    if (chatWindow.isMinimized()) chatWindow.restore()
+    chatWindow.show()
+    chatWindow.focus()
+  })
   // 应用更新检查：渲染进程启动后与每 12 小时各调用一次；失败静默返回 null
   ipcMain.handle('update:check', async () => {
     try {
@@ -202,10 +304,22 @@ app.whenReady().then(async () => {
     if (typeof url === 'string' && url.startsWith('https://')) return shell.openExternal(url)
     return undefined
   })
+  // 可选的本地 TTS 子进程托管（默认关闭）
+  ipcMain.handle('local-tts:get', () => ({ config: localTts.loadConfig(), status: localTts.getStatus() }))
+  ipcMain.handle('local-tts:save', (_event, next: Partial<LocalTtsConfig>) => ({
+    config: localTts.saveConfig(next),
+    status: localTts.getStatus(),
+  }))
+  ipcMain.handle('local-tts:start', () => localTts.start(true))
+  ipcMain.handle('local-tts:stop', () => localTts.stop())
+  ipcMain.handle('app:force-quit', () => {
+    allowUnsavedQuit = true
+    app.quit()
+  })
 
-  // 主进程转发聊天事件（当前仅主窗口；保留以兼容多窗口广播）
+  // 主进程在聊天窗口与管理台窗口之间转发广播事件
   ipcMain.on('chat:broadcast', (event, type: string, data: unknown) => {
-    for (const win of [chatWindow]) {
+    for (const win of [chatWindow, consoleWindow]) {
       if (!win || win.isDestroyed() || win.webContents.id === event.sender.id) continue
       win.webContents.send('chat:broadcast', type, data)
     }
@@ -233,44 +347,52 @@ app.whenReady().then(async () => {
     e.preventDefault()
     chatWindow?.hide()
   })
-  // 主界面移动/缩放时保存位置和尺寸
-  chatWindow.on('move', () => {
-    if (!chatWindow || chatWindow.isDestroyed()) return
-    const [x, y] = chatWindow.getPosition()
-    updateWindowState('chat', { x, y })
-  })
-  chatWindow.on('resize', () => {
-    if (!chatWindow || chatWindow.isDestroyed()) return
-    const [width, height] = chatWindow.getSize()
-    updateWindowState('chat', { width, height })
-  })
+  rememberWindowBounds(chatWindow, 'chat')
 
   // 2. 系统托盘：图标 + 菜单（显示/隐藏、退出），双击切换显隐
   createTray([chatWindow])
 
-  // 3. 异步启动 Python 后端 — 不阻塞窗口的创建与显示
+  // 3. 异步启动 Python 后端（若开启了本地 TTS 托管，同步异步拉起，不阻塞主界面）
+  localTts.start()
+  console.log('[main] 正在启动 Python 后端...')
   //    主界面等待健康检查通过后再加载数据
   console.log('[main] 正在启动 Python 后端...')
   pythonBridge
     .start()
     .then(() => {
-      backendReady = true
-      chatWindow?.webContents.send('backend:ready')
+      if (isQuitting) return
+      if (chatWindow && !chatWindow.isDestroyed()) chatWindow.webContents.send('backend:ready')
+      if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.webContents.send('backend:ready')
       console.log('[main] Python 后端已就绪 ✓')
     })
-    .catch((err) => console.error('[main] Python 后端启动失败:', err))
+    .catch((err) => {
+      if (isQuitting) return
+      console.error('[main] Python 后端启动失败:', err)
+      dialog.showErrorBox('无法启动 V2 后端', String(err))
+      app.quit()
+    })
 }).catch((err) => {
   console.error('[main] 应用初始化失败:', err)
 })
 
 // 退出时优雅终止 Python 进程
 let isQuitting = false
+let allowUnsavedQuit = false
 
-/** 创建关闭程序时的数据整理提示小窗口 */
+/** 创建关闭程序时的数据整理提示小窗口（昼夜与开屏插画保持一致） */
 function createShutdownOverlay(): BrowserWindow | null {
+  const hour = new Date().getHours()
+  const isNight = hour < 6 || hour >= 18
+  const fileName = isNight ? 'startup-night.jpg' : 'startup-day.jpg'
+  let bgDataUrl = ''
+  try {
+    const assetPath = path.join(__dirname, '..', 'src', 'chat', 'assets', fileName)
+    bgDataUrl = `data:image/jpeg;base64,${readFileSync(assetPath).toString('base64')}`
+  } catch { /* 打包环境缺少源码路径时回退纯渐变背景 */ }
+
   const overlay = new BrowserWindow({
-    width: 320,
-    height: 140,
+    width: 360,
+    height: 156,
     frame: false,
     resizable: false,
     minimizable: false,
@@ -288,6 +410,23 @@ function createShutdownOverlay(): BrowserWindow | null {
   // 居中显示
   overlay.center()
 
+  const fallbackBg = isNight
+    ? 'linear-gradient(135deg, #0f1d3e 0%, #1a2d57 100%)'
+    : 'linear-gradient(135deg, #eaf2fc 0%, #d8e7f8 100%)'
+  const cardBg = bgDataUrl
+    ? `url("${bgDataUrl}") right center / cover no-repeat`
+    : fallbackBg
+  const scrim = isNight
+    ? 'linear-gradient(90deg, rgba(11, 22, 50, 0.88) 0%, rgba(11, 22, 50, 0.62) 56%, rgba(11, 22, 50, 0.14) 100%)'
+    : 'linear-gradient(90deg, rgba(244, 248, 255, 0.9) 0%, rgba(244, 248, 255, 0.66) 56%, rgba(244, 248, 255, 0.14) 100%)'
+  const titleColor = isNight ? '#f4f7ff' : '#22324d'
+  const subColor = isNight ? '#c8d4ee' : '#4f6484'
+  const borderColor = isNight ? 'rgba(255, 223, 156, 0.28)' : 'rgba(255, 255, 255, 0.92)'
+  const spinTrack = isNight ? 'rgba(255, 255, 255, 0.18)' : 'rgba(79, 104, 144, 0.2)'
+  const spinTop = isNight ? '#ffdf9c' : '#4b89d8'
+  const spinRight = isNight ? '#7ea3e0' : '#f0c97a'
+  const subText = isNight ? '灯要关上啦，稍候片刻…' : '收好桌面，稍候片刻…'
+
   // 内联 HTML — 不依赖外部文件，避免打包路径问题
   const html = `<!DOCTYPE html>
 <html>
@@ -295,46 +434,76 @@ function createShutdownOverlay(): BrowserWindow | null {
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    width: 320px;
-    height: 140px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 16px;
-    border: 1px solid rgba(59, 130, 246, 0.15);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
-    -webkit-app-region: no-drag;
+  html, body {
+    width: 360px;
+    height: 156px;
+    overflow: hidden;
+    background: transparent;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
     user-select: none;
   }
   .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 14px;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 28px;
+    border-radius: 18px;
+    border: 1px solid ${borderColor};
+    background: ${cardBg};
+    box-shadow: 0 16px 40px rgba(10, 16, 36, 0.28);
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: ${scrim};
+    pointer-events: none;
+  }
+  .content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
   .spinner {
-    width: 32px;
-    height: 32px;
-    border: 3px solid rgba(59, 130, 246, 0.12);
-    border-top-color: #3B82F6;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+    border: 2.5px solid ${spinTrack};
+    border-top-color: ${spinTop};
+    border-right-color: ${spinRight};
+    animation: spin 0.9s cubic-bezier(.45,.15,.55,.85) infinite;
+    margin-bottom: 2px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .text {
-    font-size: 14px;
-    color: #475569;
-    font-weight: 500;
+  .title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: ${titleColor};
+  }
+  .sub {
+    font-size: 12px;
+    color: ${subColor};
+    letter-spacing: 0.03em;
   }
 </style>
 </head>
 <body>
   <div class="card">
-    <div class="spinner"></div>
-    <div class="text">正在整理数据，请稍候...</div>
+    <div class="content">
+      <div class="spinner"></div>
+      <div class="title">正在整理数据</div>
+      <div class="sub">${subText}</div>
+    </div>
   </div>
 </body>
 </html>`
@@ -345,8 +514,19 @@ function createShutdownOverlay(): BrowserWindow | null {
 }
 
 app.on('before-quit', (event) => {
-  if (isQuitting) return
   event.preventDefault()
+  if (isQuitting) return
+  if (!allowUnsavedQuit && (hasUnsavedEdits || hasConsoleUnsavedEdits)) {
+    const promptWindow = hasConsoleUnsavedEdits && consoleWindow && !consoleWindow.isDestroyed()
+      ? consoleWindow
+      : chatWindow
+    if (promptWindow && !promptWindow.isDestroyed()) {
+      promptWindow.show()
+      promptWindow.focus()
+      promptWindow.webContents.send('app:confirm-quit')
+      return
+    }
+  }
   isQuitting = true
   console.log('[main] 正在关闭 Python 后端...')
 
@@ -356,8 +536,15 @@ app.on('before-quit', (event) => {
   // 立即保存窗口状态（跳过防抖延迟）
   saveWindowStateNow()
   destroyTray()
-  pythonBridge.stop()
-    .catch((err) => console.error('[main] Python 停止失败:', err))
+  // 先断开页面的 SSE 长连接，避免 Uvicorn 等待客户端退出。
+  if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.destroy()
+  chatWindow?.destroy()
+  Promise.allSettled([pythonBridge.stop(), localTts.stop()])
+    .then(results => {
+      for (const item of results) {
+        if (item.status === 'rejected') console.error('[main] 子进程停止失败:', item.reason)
+      }
+    })
     .finally(() => {
       // 销毁提示窗口后退出
       if (overlay && !overlay.isDestroyed()) {
@@ -381,6 +568,7 @@ app.on('activate', () => {
       icon: getAppIcon(),
       autoHideMenuBar: true,
     })
+    rememberWindowBounds(chatWindow, 'chat')
     bindMaximizeEvents(chatWindow)
   }
 })

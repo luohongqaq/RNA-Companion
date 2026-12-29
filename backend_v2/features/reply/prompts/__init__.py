@@ -1,0 +1,24 @@
+"""公开回复输入所需的固定提示词。
+
+输入处理器按消息顺序插入这些文本，动态角色材料由角色服务提供。
+"""
+
+from .generation import (
+    CONTEXT_RULES,
+    CURRENT_TIME_NOTE,
+    INHERITED_SUMMARY_LABEL,
+    JAPANESE_SPEECH_OUTPUT_NOTE,
+    RECALL_MEMORY_LABEL,
+    REPLY_ANCHOR,
+    REPLY_ANCHOR_JAPANESE,
+)
+
+__all__ = [
+    "CONTEXT_RULES",
+    "CURRENT_TIME_NOTE",
+    "INHERITED_SUMMARY_LABEL",
+    "JAPANESE_SPEECH_OUTPUT_NOTE",
+    "RECALL_MEMORY_LABEL",
+    "REPLY_ANCHOR",
+    "REPLY_ANCHOR_JAPANESE",
+]
