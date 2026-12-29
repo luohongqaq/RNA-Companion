@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="RNA Companion 架构总览">
+  <defs>
+    <filter id="card-shadow" x="-8%" y="-12%" width="116%" height="132%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2c3e66" flood-opacity="0.07"/>
+    </filter>
+    <linearGradient id="online-zone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f6fe"/>
+      <stop offset="100%" stop-color="#eaf0fc"/>
+    </linearGradient>
+    <linearGradient id="offline-zone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7f4fb"/>
+      <stop offset="100%" stop-color="#f1f7f5"/>
+    </linearGradient>
+    <linearGradient id="accent-card" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#eef3fc"/>
+      <stop offset="100%" stop-color="#e5edfb"/>
+    </linearGradient>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#5b73a6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#458274" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrow-plum" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5" fill="none" stroke="#6f6699" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; }
+      .page-title { font-size: 24px; font-weight: 700; fill: #1f2a44; letter-spacing: 0.4px; }
+      .page-sub { font-size: 13px; font-weight: 500; fill: #6b7a99; }
+      .zone-badge { font-size: 13px; font-weight: 600; fill: #3b5387; }
+      .zone-badge-off { font-size: 13px; font-weight: 600; fill: #5c5482; }
+      .node-title { font-size: 14.5px; font-weight: 650; fill: #23304c; }
+      .node-sub { font-size: 12px; font-weight: 400; fill: #62718f; }
+      .pill-text { font-size: 11.5px; font-weight: 500; fill: #4a5d80; }
+      .pill-text-teal { font-size: 11.5px; font-weight: 500; fill: #356c60; }
+      .pill-text-plum { font-size: 11.5px; font-weight: 500; fill: #5e548a; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="720" fill="#fafbfd" rx="16"/>
+
+  <!-- Header -->
+  <text x="52" y="56" class="page-title">RNA Companion 架构总览</text>
+  <text x="1232" y="55" text-anchor="end" class="page-sub">在线双路召回与分层回复 · 离线异步记忆沉淀</text>
+
+  <!-- ==================== UPPER ZONE: ONLINE ==================== -->
+  <rect x="48" y="84" width="1184" height="278" rx="16" fill="url(#online-zone)" stroke="#d3dff2" stroke-width="1.2"/>
+  <rect x="68" y="102" width="242" height="28" rx="8" fill="#dfe8fa"/>
+  <text x="82" y="120.5" class="zone-badge">在线链路 · 实时回复与受控预算召回</text>
+
+  <!-- Online Node 1: 接收消息并事务入库 -->
+  <g filter="url(#card-shadow)">
+    <rect x="68" y="198" width="174" height="68" rx="12" fill="#ffffff" stroke="#c8d5ec" stroke-width="1.2"/>
+    <text x="155" y="227" text-anchor="middle" class="node-title">接收消息并事务入库</text>
+    <text x="155" y="248" text-anchor="middle" class="node-sub">支持并发追加 · 幂等回执</text>
+  </g>
+
+  <!-- Online Node 2A: 记忆分支 -->
+  <g filter="url(#card-shadow)">
+    <rect x="286" y="148" width="246" height="72" rx="12" fill="#ffffff" stroke="#4867a8" stroke-width="1.8"/>
+    <text x="409" y="178" text-anchor="middle" class="node-title">记忆分支 · 循环检索与工具选材</text>
+    <text x="409" y="200" text-anchor="middle" class="node-sub">混合检索 / 重排 / 时间线翻页</text>
+  </g>
+
+  <!-- Online Node 2B: 画像分支 -->
+  <g filter="url(#card-shadow)">
+    <rect x="286" y="244" width="246" height="72" rx="12" fill="#ffffff" stroke="#7f74ad" stroke-width="1.5"/>
+    <text x="409" y="274" text-anchor="middle" class="node-title">画像分支 · 偏好与约定筛选</text>
+    <text x="409" y="296" text-anchor="middle" class="node-sub">独立编号隔离 / 保留适用条件</text>
+  </g>
+
+  <!-- Online Node 3A: 受控预算合并总结 -->
+  <g filter="url(#card-shadow)">
+    <rect x="578" y="148" width="194" height="72" rx="12" fill="#ffffff" stroke="#c8d5ec" stroke-width="1.2"/>
+    <text x="675" y="178" text-anchor="middle" class="node-title">受控预算合并总结</text>
+    <text x="675" y="200" text-anchor="middle" class="node-sub">硬时限保护 / 超时安全降级</text>
+  </g>
+
+  <!-- Online Node 3B: 分层上下文输入 -->
+  <g filter="url(#card-shadow)">
+    <rect x="578" y="244" width="194" height="72" rx="12" fill="#ffffff" stroke="#c8d5ec" stroke-width="1.2"/>
+    <text x="675" y="274" text-anchor="middle" class="node-title">分层上下文输入</text>
+    <text x="675" y="296" text-anchor="middle" class="node-sub">角色卡 · 上窗摘要 · 近期对话</text>
+  </g>
+
+  <!-- Online Node 4: 协同生成回复 -->
+  <g filter="url(#card-shadow)">
+    <rect x="816" y="196" width="160" height="72" rx="12" fill="#ffffff" stroke="#c8d5ec" stroke-width="1.2"/>
+    <text x="896" y="226" text-anchor="middle" class="node-title">协同生成回复</text>
+    <text x="896" y="248" text-anchor="middle" class="node-sub">台词 · 姿势 · 表情</text>
+  </g>
+
+  <!-- Online Node 5: 事务校验采用 -->
+  <g filter="url(#card-shadow)">
+    <rect x="1016" y="196" width="196" height="72" rx="12" fill="url(#accent-card)" stroke="#3d5894" stroke-width="1.8"/>
+    <text x="1114" y="226" text-anchor="middle" class="node-title">事务校验采用与展示</text>
+    <text x="1114" y="248" text-anchor="middle" class="node-sub">核对输入版本 · 流式语音播报</text>
+  </g>
+
+  <!-- Online Solid Arrows -->
+  <!-- 1 -> 2A & 2B -->
+  <path d="M 242 232 L 262 232 L 262 184 L 284 184" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <path d="M 242 232 L 262 232 L 262 280 L 284 280" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <!-- 2A & 2B -> 3A -->
+  <path d="M 532 184 L 576 184" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <path d="M 532 280 L 554 280 L 554 196 L 576 196" fill="none" stroke="#6f6699" stroke-width="1.5" marker-end="url(#arrow-plum)"/>
+  <!-- 3A & 3B -> 4 -->
+  <path d="M 772 184 L 794 184 L 794 222 L 814 222" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <path d="M 772 280 L 794 280 L 794 242 L 814 242" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <!-- 4 -> 5 -->
+  <path d="M 976 232 L 1014 232" fill="none" stroke="#5b73a6" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+
+  <!-- ==================== LOWER ZONE: OFFLINE ==================== -->
+  <rect x="48" y="424" width="1184" height="252" rx="16" fill="url(#offline-zone)" stroke="#dcd7ea" stroke-width="1.2"/>
+  <rect x="68" y="442" width="232" height="28" rx="8" fill="#eae5f5"/>
+  <text x="82" y="460.5" class="zone-badge-off">离线链路 · 窗口封存后异步沉淀</text>
+
+  <!-- Offline Trigger: 窗口封存 -->
+  <g filter="url(#card-shadow)">
+    <rect x="68" y="534" width="144" height="68" rx="12" fill="#ffffff" stroke="#cdc7df" stroke-width="1.2"/>
+    <text x="140" y="563" text-anchor="middle" class="node-title">窗口封存</text>
+    <text x="140" y="584" text-anchor="middle" class="node-sub">触发后台任务队列</text>
+  </g>
+
+  <!-- Offline Card 1: 审核并更新用户画像 -->
+  <g filter="url(#card-shadow)">
+    <rect x="260" y="486" width="218" height="62" rx="12" fill="#ffffff" stroke="#7f74ad" stroke-width="1.5"/>
+    <text x="369" y="513" text-anchor="middle" class="node-title">审核并更新用户画像</text>
+    <text x="369" y="534" text-anchor="middle" class="node-sub">长期习惯与相处约定</text>
+  </g>
+
+  <!-- Offline Card 2: 异步生成日记 -->
+  <g filter="url(#card-shadow)">
+    <rect x="260" y="562" width="218" height="62" rx="12" fill="#ffffff" stroke="#4f8c7d" stroke-width="1.5"/>
+    <text x="369" y="589" text-anchor="middle" class="node-title">异步生成日记</text>
+    <text x="369" y="610" text-anchor="middle" class="node-sub">保留情绪与相处细节</text>
+  </g>
+
+  <!-- Offline Card 3A: 异步提取事件卡 -->
+  <g filter="url(#card-shadow)">
+    <rect x="526" y="562" width="214" height="62" rx="12" fill="#ffffff" stroke="#4f8c7d" stroke-width="1.5"/>
+    <text x="633" y="589" text-anchor="middle" class="node-title">异步提取事件卡</text>
+    <text x="633" y="610" text-anchor="middle" class="node-sub">高密度主检索单元</text>
+  </g>
+
+  <!-- Offline Card 3B: 聚合长期事件卡 -->
+  <g filter="url(#card-shadow)">
+    <rect x="812" y="562" width="256" height="62" rx="12" fill="#ffffff" stroke="#3c7a6b" stroke-width="1.8"/>
+    <text x="940" y="589" text-anchor="middle" class="node-title">聚合长期事件卡（时间线）</text>
+    <text x="940" y="610" text-anchor="middle" class="node-sub">按获知日期分段 · 支持翻页</text>
+  </g>
+
+  <!-- Offline Solid Arrows -->
+  <!-- 窗口封存 -> 3 paths -->
+  <path d="M 212 568 L 234 568 L 234 517 L 258 517" fill="none" stroke="#6f6699" stroke-width="1.5" marker-end="url(#arrow-plum)"/>
+  <path d="M 212 568 L 234 568 L 234 593 L 258 593" fill="none" stroke="#458274" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+  <path d="M 212 568 L 234 568 L 234 646 L 633 646 L 633 626" fill="none" stroke="#458274" stroke-width="1.5" marker-end="url(#arrow-teal)"/>
+  <!-- 事件卡 -> 长期事件卡 -->
+  <path d="M 740 593 L 810 593" fill="none" stroke="#458274" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+
+  <!-- ==================== DASHED FEEDBACK ARROWS (OFFLINE -> ONLINE) ==================== -->
+  <!-- 用户画像 -> 画像分支 -->
+  <path d="M 369 486 L 369 318" fill="none" stroke="#6f6699" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-plum)"/>
+  <rect x="298" y="381" width="142" height="24" rx="12" fill="#ffffff" stroke="#d5cfe8" stroke-width="1"/>
+  <text x="369" y="397" text-anchor="middle" class="pill-text-plum">偏好与约定直接筛选</text>
+
+  <!-- 日记 + 事件卡 + 长期事件卡 -> 记忆分支 -->
+  <path d="M 478 593 L 500 593 L 500 393 L 633 393" fill="none" stroke="#458274" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <path d="M 633 562 L 633 393" fill="none" stroke="#458274" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <path d="M 940 562 L 940 393 L 516 393 L 516 222" fill="none" stroke="#458274" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow-teal)"/>
+  <rect x="572" y="381" width="234" height="24" rx="12" fill="#ffffff" stroke="#c3dfd7" stroke-width="1"/>
+  <text x="689" y="397" text-anchor="middle" class="pill-text-teal">按日期附带 / 向量重排 / 时间线翻页</text>
+</svg>
